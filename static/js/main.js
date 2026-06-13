@@ -1,190 +1,260 @@
 /**
- * Sports Predictor Client-Side Application logic
+ * SPORTSPREDICT — Main Application Logic
+ * Preserves all original functionality + adds anime.js choreography
  */
-document.addEventListener('DOMContentLoaded', () => {
-    const tabButtons = document.querySelectorAll('.tab-btn');
-    const sportInput = document.getElementById('sport-input');
-    const formFields = document.querySelectorAll('.sport-form-fields');
-    const predictionForm = document.getElementById('prediction-form');
-    const predictSubmitBtn = document.getElementById('predict-submit-btn');
-    const placeholderCard = document.getElementById('prediction-placeholder');
-    const resultCard = document.getElementById('prediction-result-card');
-    const resultSpinner = document.getElementById('result-spinner');
-    const resultContent = document.getElementById('result-content');
-    const resultWinnerTeam = document.getElementById('result-winner-team');
-    const resultWinProb = document.getElementById('result-win-prob');
-    const probRingIndicator = document.getElementById('prob-ring-indicator');
-    const scoreTeam1Name = document.getElementById('score-team1-name');
-    const scoreTeam2Name = document.getElementById('score-team2-name');
-    const scoreTeam1Val = document.getElementById('score-team1-val');
-    const scoreTeam2Val = document.getElementById('score-team2-val');
-    const resultScoreText = document.getElementById('result-score-text');
-    const resultModelName = document.getElementById('result-model-name');
-    const resultModelAcc = document.getElementById('result-model-acc');
-    const resultHistoryRows = document.getElementById('result-history-rows');
+document.addEventListener('DOMContentLoaded', function() {
+    'use strict';
 
-    // 1. SPORT TAB SELECTION
-    tabButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            const sport = button.getAttribute('data-sport');
-            tabButtons.forEach(btn => btn.classList.remove('active'));
-            button.classList.add('active');
+    // Init scroll reveals
+    if (window.ArenaScroll) ArenaScroll.init();
+
+    // DOM Ref
+    var tabBtns = document.querySelectorAll('.tab-btn');
+    var sportInput = document.getElementById('sport-input');
+    var formFields = document.querySelectorAll('.sport-form-fields');
+    var form = document.getElementById('prediction-form');
+    var submitBtn = document.getElementById('predict-submit-btn');
+    var placeholder = document.getElementById('prediction-placeholder');
+    var resultCard = document.getElementById('prediction-result-card');
+    var resultSpinner = document.getElementById('result-spinner');
+    var resultContent = document.getElementById('result-content');
+    var resultWinner = document.getElementById('result-winner-team');
+    var resultProb = document.getElementById('result-win-prob');
+    var probRing = document.getElementById('prob-ring-indicator');
+    var scoreT1Name = document.getElementById('score-team1-name');
+    var scoreT2Name = document.getElementById('score-team2-name');
+    var scoreT1Val = document.getElementById('score-team1-val');
+    var scoreT2Val = document.getElementById('score-team2-val');
+    var scoreText = document.getElementById('result-score-text');
+    var scoreTitle = document.getElementById('score-val-label');
+    var resultModel = document.getElementById('result-model-name');
+    var resultAcc = document.getElementById('result-model-acc');
+    var histRows = document.getElementById('result-history-rows');
+
+    // ── Tabs ──
+    tabBtns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            if (btn.classList.contains('active')) return;
+            var sport = btn.getAttribute('data-sport');
+            tabBtns.forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
             sportInput.value = sport;
-            formFields.forEach(field => {
-                if (field.id === `fields-${sport}`) { field.classList.remove('hidden'); } else { field.classList.add('hidden'); }
+
+            var curr = null, next = null;
+            formFields.forEach(function(f) {
+                if (!f.classList.contains('hidden')) curr = f;
+                if (f.id === 'fields-' + sport) next = f;
             });
-            placeholderCard.classList.remove('hidden');
-            resultCard.classList.add('hidden');
-            validateForm();
+            if (curr) curr.classList.add('hidden');
+            if (next) next.classList.remove('hidden');
+            placeholder && placeholder.classList.remove('hidden');
+            resultCard && resultCard.classList.add('hidden');
+            validate();
         });
     });
 
-    // 2. SLIDER VALUE UPDATERS
-    const sliders = [
-        { id: 'fb-possession', outputId: 'fb-possession-val', suffix: '%' },
-        { id: 'fb-shots', outputId: 'fb-shots-val', suffix: '' },
-        { id: 'nba-rebounds', outputId: 'nba-rebounds-val', suffix: '' },
-        { id: 'nba-assists', outputId: 'nba-assists-val', suffix: '' },
-        { id: 'nba-shooting', outputId: 'nba-shooting-val', suffix: '%' }
-    ];
-    sliders.forEach(sliderInfo => {
-        const slider = document.getElementById(sliderInfo.id);
-        const output = document.getElementById(sliderInfo.outputId);
-        if (slider && output) {
-            slider.addEventListener('input', () => { output.textContent = `${slider.value}${sliderInfo.suffix}`; });
-        }
+    // ── Sliders ──
+    [
+        { id: 'fb-possession', out: 'fb-possession-val', s: '%' },
+        { id: 'fb-shots', out: 'fb-shots-val', s: '' },
+        { id: 'nba-rebounds', out: 'nba-rebounds-val', s: '' },
+        { id: 'nba-assists', out: 'nba-assists-val', s: '' },
+        { id: 'nba-shooting', out: 'nba-shooting-val', s: '%' }
+    ].forEach(function(sl) {
+        var el = document.getElementById(sl.id);
+        var out = document.getElementById(sl.out);
+        if (el && out) el.addEventListener('input', function() { out.textContent = el.value + sl.s; });
     });
 
-    // 3. TEAM SELECTORS DYNAMIC ACTIONS
-    const selectElements = document.querySelectorAll('.team-select');
-    selectElements.forEach(select => {
-        select.addEventListener('change', () => {
-            const container = select.closest('.sport-form-fields');
-            const selects = container.querySelectorAll('.team-select');
-            if (selects.length === 2) {
-                const val1 = selects[0].value; const val2 = selects[1].value;
-                if (val1 && val2 && val1 === val2) { alert("Please select two different teams."); select.value = ""; }
+    // ── Team selects ──
+    document.querySelectorAll('.team-select').forEach(function(sel) {
+        sel.addEventListener('change', function() {
+            var container = sel.closest('.sport-form-fields');
+            var sels = container.querySelectorAll('.team-select');
+            if (sels.length === 2) {
+                var v1 = sels[0].value, v2 = sels[1].value;
+                if (v1 && v2 && v1 === v2) {
+                    if (window.ArenaAnim) ArenaAnim.shake(sel);
+                    sel.value = '';
+                }
             }
-            const sport = sportInput.value;
-            if (sport === 'ipl') { updateIplTossSelect(); fetchSuggestedVenue(); } else { fetchTeamHistoricalStats(sport); }
-            validateForm();
+            var sport = sportInput.value;
+            if (sport === 'ipl') { updateToss(); fetchVenue(); }
+            else { fetchStats(sport); }
+            validate();
         });
     });
 
-    function updateIplTossSelect() {
-        const t1 = document.getElementById('ipl-team1').value;
-        const t2 = document.getElementById('ipl-team2').value;
-        const tossSelect = document.getElementById('ipl-toss');
-        const currentChoice = tossSelect.value;
-        tossSelect.innerHTML = '<option value="" disabled selected>Choose Toss Winner</option>';
+    function updateToss() {
+        var t1 = document.getElementById('ipl-team1').value;
+        var t2 = document.getElementById('ipl-team2').value;
+        var sel = document.getElementById('ipl-toss');
+        var cur = sel.value;
+        sel.innerHTML = '<option value="" disabled selected>Choose Toss Winner</option>';
         if (t1 && t2) {
-            const opt1 = document.createElement('option'); opt1.value = t1; opt1.textContent = t1; tossSelect.appendChild(opt1);
-            const opt2 = document.createElement('option'); opt2.value = t2; opt2.textContent = t2; tossSelect.appendChild(opt2);
-            if (currentChoice === t1 || currentChoice === t2) { tossSelect.value = currentChoice; } else { tossSelect.value = t1; }
-            tossSelect.disabled = false;
-        } else { tossSelect.disabled = true; }
+            var o1 = document.createElement('option'); o1.value = t1; o1.textContent = t1;
+            var o2 = document.createElement('option'); o2.value = t2; o2.textContent = t2;
+            sel.appendChild(o1); sel.appendChild(o2);
+            sel.value = (cur === t1 || cur === t2) ? cur : t1;
+            sel.disabled = false;
+        } else { sel.disabled = true; }
     }
 
-    function fetchSuggestedVenue() {
-        const t1 = document.getElementById('ipl-team1').value;
-        const t2 = document.getElementById('ipl-team2').value;
-        const venueSelect = document.getElementById('ipl-venue');
+    function fetchVenue() {
+        var t1 = document.getElementById('ipl-team1').value;
+        var t2 = document.getElementById('ipl-team2').value;
         if (!t1 || !t2) return;
-        fetch(`/api/team_stats?sport=ipl&team1=${encodeURIComponent(t1)}&team2=${encodeURIComponent(t2)}`)
-            .then(res => res.json())
-            .then(data => { if (data.suggested_venue) { venueSelect.value = data.suggested_venue; } })
-            .catch(err => console.error("Error fetching IPL venue:", err));
+        fetch('/api/team_stats?sport=ipl&team1=' + encodeURIComponent(t1) + '&team2=' + encodeURIComponent(t2))
+            .then(function(r) { return r.json(); })
+            .then(function(d) { if (d.suggested_venue) document.getElementById('ipl-venue').value = d.suggested_venue; })
+            .catch(function(e) { console.error('Venue error:', e); });
     }
 
-    function fetchTeamHistoricalStats(sport) {
-        let t1, t2, loadingBox;
-        if (sport === 'football') { t1 = document.getElementById('fb-home').value; t2 = document.getElementById('fb-away').value; loadingBox = document.getElementById('fb-stats-loading-box'); }
-        else if (sport === 'nba') { t1 = document.getElementById('nba-home').value; t2 = document.getElementById('nba-away').value; loadingBox = document.getElementById('nba-stats-loading-box'); }
+    function fetchStats(sport) {
+        var t1, t2, box;
+        if (sport === 'football') { t1 = document.getElementById('fb-home').value; t2 = document.getElementById('fb-away').value; box = document.getElementById('fb-stats-loading-box'); }
+        else { t1 = document.getElementById('nba-home').value; t2 = document.getElementById('nba-away').value; box = document.getElementById('nba-stats-loading-box'); }
         if (!t1 || !t2) return;
-        loadingBox.classList.remove('hidden');
-        fetch(`/api/team_stats?sport=${sport}&team1=${encodeURIComponent(t1)}&team2=${encodeURIComponent(t2)}`)
-            .then(res => res.json())
-            .then(data => {
-                loadingBox.classList.add('hidden');
-                if (sport === 'football' && data.possession && data.shots_on_target) {
-                    document.getElementById('fb-possession').value = data.possession;
-                    document.getElementById('fb-possession-val').textContent = `${data.possession}%`;
-                    document.getElementById('fb-shots').value = Math.round(data.shots_on_target);
-                    document.getElementById('fb-shots-val').textContent = Math.round(data.shots_on_target);
-                } else if (sport === 'nba' && data.rebounds && data.assists && data.shooting_percentage) {
-                    document.getElementById('nba-rebounds').value = data.rebounds;
-                    document.getElementById('nba-rebounds-val').textContent = data.rebounds;
-                    document.getElementById('nba-assists').value = data.assists;
-                    document.getElementById('nba-assists-val').textContent = data.assists;
-                    document.getElementById('nba-shooting').value = data.shooting_percentage;
-                    document.getElementById('nba-shooting-val').textContent = `${data.shooting_percentage}%`;
+        box.classList.remove('hidden');
+        fetch('/api/team_stats?sport=' + sport + '&team1=' + encodeURIComponent(t1) + '&team2=' + encodeURIComponent(t2))
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                box.classList.add('hidden');
+                if (sport === 'football' && d.possession) {
+                    document.getElementById('fb-possession').value = d.possession;
+                    document.getElementById('fb-possession-val').textContent = d.possession + '%';
+                    document.getElementById('fb-shots').value = Math.round(d.shots_on_target);
+                    document.getElementById('fb-shots-val').textContent = Math.round(d.shots_on_target);
+                } else if (sport === 'nba' && d.rebounds) {
+                    document.getElementById('nba-rebounds').value = d.rebounds;
+                    document.getElementById('nba-rebounds-val').textContent = d.rebounds;
+                    document.getElementById('nba-assists').value = d.assists;
+                    document.getElementById('nba-assists-val').textContent = d.assists;
+                    document.getElementById('nba-shooting').value = d.shooting_percentage;
+                    document.getElementById('nba-shooting-val').textContent = d.shooting_percentage + '%';
                 }
             })
-            .catch(err => { loadingBox.classList.add('hidden'); console.error("Error preloading team statistics:", err); });
+            .catch(function(e) { box.classList.add('hidden'); console.error('Stats error:', e); });
     }
 
-    // 4. FORM VALIDATION
-    function validateForm() {
-        const sport = sportInput.value; let isValid = false;
-        if (sport === 'ipl') { const t1 = document.getElementById('ipl-team1').value; const t2 = document.getElementById('ipl-team2').value; const toss = document.getElementById('ipl-toss').value; isValid = (t1 && t2 && toss && t1 !== t2); }
-        else if (sport === 'football') { const ht = document.getElementById('fb-home').value; const at = document.getElementById('fb-away').value; isValid = (ht && at && ht !== at); }
-        else if (sport === 'nba') { const ht = document.getElementById('nba-home').value; const at = document.getElementById('nba-away').value; isValid = (ht && at && ht !== at); }
-        predictSubmitBtn.disabled = !isValid;
+    // ── Validation ──
+    function validate() {
+        var sport = sportInput.value, ok = false;
+        if (sport === 'ipl') {
+            var t1 = document.getElementById('ipl-team1').value;
+            var t2 = document.getElementById('ipl-team2').value;
+            var ts = document.getElementById('ipl-toss').value;
+            ok = !!(t1 && t2 && ts && t1 !== t2);
+        } else if (sport === 'football') {
+            var h = document.getElementById('fb-home').value;
+            var a = document.getElementById('fb-away').value;
+            ok = !!(h && a && h !== a);
+        } else {
+            var h2 = document.getElementById('nba-home').value;
+            var a2 = document.getElementById('nba-away').value;
+            ok = !!(h2 && a2 && h2 !== a2);
+        }
+        submitBtn.disabled = !ok;
     }
-    document.getElementById('ipl-toss').addEventListener('change', validateForm);
+    document.getElementById('ipl-toss').addEventListener('change', validate);
 
-    // 5. RADIAL PROGRESS BAR
-    function setRadialProbability(percent) {
-        const circumference = 314.16;
-        probRingIndicator.style.strokeDasharray = `${circumference} ${circumference}`;
-        const offset = circumference - (percent / 100 * circumference);
-        probRingIndicator.style.strokeDashoffset = offset;
-    }
-
-    // 6. FORM SUBMISSION
-    predictionForm.addEventListener('submit', (e) => {
+    // ── Submit ──
+    form && form.addEventListener('submit', function(e) {
         e.preventDefault();
-        const sport = sportInput.value; let payload = { sport };
-        if (sport === 'ipl') { payload.team1 = document.getElementById('ipl-team1').value; payload.team2 = document.getElementById('ipl-team2').value; payload.toss_winner = document.getElementById('ipl-toss').value; payload.toss_decision = document.getElementById('ipl-toss-decision').value; payload.venue = document.getElementById('ipl-venue').value; }
-        else if (sport === 'football') { payload.home_team = document.getElementById('fb-home').value; payload.away_team = document.getElementById('fb-away').value; payload.possession = document.getElementById('fb-possession').value; payload.shots_on_target = document.getElementById('fb-shots').value; }
-        else if (sport === 'nba') { payload.home_team = document.getElementById('nba-home').value; payload.away_team = document.getElementById('nba-away').value; payload.rebounds = document.getElementById('nba-rebounds').value; payload.assists = document.getElementById('nba-assists').value; payload.shooting_percentage = document.getElementById('nba-shooting').value; }
-        placeholderCard.classList.add('hidden'); resultCard.classList.remove('hidden'); resultSpinner.classList.remove('hidden'); resultContent.classList.add('hidden');
-        fetch('/api/predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-            .then(res => res.json())
-            .then(data => {
-                setTimeout(() => {
-                    resultSpinner.classList.add('hidden'); resultContent.classList.remove('hidden');
-                    if (data.error) { alert(data.error); placeholderCard.classList.remove('hidden'); resultCard.classList.add('hidden'); return; }
-                    resultWinnerTeam.textContent = data.predicted_winner;
-                    resultWinProb.textContent = `${data.win_probability}%`;
-                    setRadialProbability(data.win_probability);
-                    const details = data.expected_details;
-                    scoreTeam1Name.textContent = getAbbreviation(data.team1); scoreTeam2Name.textContent = getAbbreviation(data.team2);
-                    scoreTeam1Val.textContent = details.team1_val; scoreTeam2Val.textContent = details.team2_val;
-                    resultScoreText.textContent = data.expected_score;
-                    document.getElementById('score-val-label').textContent = details.label;
-                    resultModelName.textContent = data.model_name; resultModelAcc.textContent = `${data.model_accuracy}%`;
-                    resultHistoryRows.innerHTML = '';
-                    if (data.history && data.history.length > 0) {
-                        data.history.forEach(hist => {
-                            const tr = document.createElement('tr');
-                            const tdDetail = document.createElement('td'); tdDetail.innerHTML = `<span class="text-secondary">${hist.team1} vs ${hist.team2}</span>`;
-                            const tdWinner = document.createElement('td');
-                            if (hist.winner === 'Draw') { tdWinner.innerHTML = `<span class="text-muted">Draw</span>`; } else { tdWinner.innerHTML = `<span class="hist-winner">${hist.winner} won</span>`; }
-                            const tdScore = document.createElement('td'); tdScore.textContent = hist.score || `${hist.team1_runs}-${hist.team2_runs}`;
-                            tr.appendChild(tdDetail); tr.appendChild(tdWinner); tr.appendChild(tdScore); resultHistoryRows.appendChild(tr);
-                        });
-                    } else { const tr = document.createElement('tr'); tr.innerHTML = '<td colspan="3" class="text-center text-muted">No historical head-to-head matches found.</td>'; resultHistoryRows.appendChild(tr); }
-                }, 600);
-            })
-            .catch(err => { resultSpinner.classList.add('hidden'); console.error("Prediction failed:", err); alert("An error occurred while calculating prediction. Check server log."); placeholderCard.classList.remove('hidden'); resultCard.classList.add('hidden'); });
+        var sport = sportInput.value;
+        var payload = { sport: sport };
+        if (sport === 'ipl') {
+            payload.team1 = document.getElementById('ipl-team1').value;
+            payload.team2 = document.getElementById('ipl-team2').value;
+            payload.toss_winner = document.getElementById('ipl-toss').value;
+            payload.toss_decision = document.getElementById('ipl-toss-decision').value;
+            payload.venue = document.getElementById('ipl-venue').value;
+        } else if (sport === 'football') {
+            payload.home_team = document.getElementById('fb-home').value;
+            payload.away_team = document.getElementById('fb-away').value;
+            payload.possession = document.getElementById('fb-possession').value;
+            payload.shots_on_target = document.getElementById('fb-shots').value;
+        } else {
+            payload.home_team = document.getElementById('nba-home').value;
+            payload.away_team = document.getElementById('nba-away').value;
+            payload.rebounds = document.getElementById('nba-rebounds').value;
+            payload.assists = document.getElementById('nba-assists').value;
+            payload.shooting_percentage = document.getElementById('nba-shooting').value;
+        }
+
+        placeholder.classList.add('hidden');
+        resultCard.classList.remove('hidden');
+        resultSpinner.classList.remove('hidden');
+        resultContent.classList.add('hidden');
+
+        fetch('/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            setTimeout(function() {
+                resultSpinner.classList.add('hidden');
+                resultContent.classList.remove('hidden');
+                if (d.error) { alert(d.error); placeholder.classList.remove('hidden'); resultCard.classList.add('hidden'); return; }
+
+                resultWinner.textContent = d.predicted_winner;
+                resultProb.textContent = '0%';
+
+                if (window.ArenaAnim) {
+                    ArenaAnim.arcFill(probRing, d.win_probability, 900);
+                    setTimeout(function() { ArenaAnim.countUp(resultProb, d.win_probability, 800, '%'); }, 100);
+                    ArenaAnim.revealResult();
+                } else {
+                    resultProb.textContent = d.win_probability + '%';
+                }
+
+                var det = d.expected_details;
+                scoreT1Name.textContent = abbr(d.team1);
+                scoreT2Name.textContent = abbr(d.team2);
+                scoreT1Val.textContent = det.team1_val;
+                scoreT2Val.textContent = det.team2_val;
+                scoreText.textContent = d.expected_score;
+                scoreTitle.textContent = det.label;
+                resultModel.textContent = d.model_name;
+                resultAcc.textContent = d.model_accuracy + '%';
+
+                histRows.innerHTML = '';
+                if (d.history && d.history.length > 0) {
+                    d.history.forEach(function(h) {
+                        var tr = document.createElement('tr');
+                        var td1 = document.createElement('td'); td1.textContent = h.team1 + ' vs ' + h.team2;
+                        var td2 = document.createElement('td');
+                        if (h.winner === 'Draw') { td2.textContent = 'Draw'; }
+                        else { td2.innerHTML = '<span class="hist-winner">' + h.winner + ' won</span>'; }
+                        var td3 = document.createElement('td'); td3.textContent = h.score || (h.team1_runs + '-' + h.team2_runs);
+                        tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+                        histRows.appendChild(tr);
+                    });
+                    if (window.ArenaAnim) {
+                        setTimeout(function() { ArenaAnim.staggerIn('#result-history-rows tr', 60, 0); }, 200);
+                    }
+                } else {
+                    var tr2 = document.createElement('tr');
+                    tr2.innerHTML = '<td colspan="3" style="text-align:center;color:var(--text-muted);padding:16px 0">No historical matches found.</td>';
+                    histRows.appendChild(tr2);
+                }
+            }, 500);
+        })
+        .catch(function(e) {
+            resultSpinner.classList.add('hidden');
+            console.error('Prediction error:', e);
+            alert('Prediction failed. Check server log.');
+            placeholder.classList.remove('hidden');
+            resultCard.classList.add('hidden');
+        });
     });
 
-    function getAbbreviation(name) {
+    function abbr(name) {
         if (!name) return '';
-        const parts = name.split(' ');
-        if (parts.length >= 3) { return parts.map(p => p[0]).join('').toUpperCase(); }
-        else if (parts.length === 2) { return parts.map(p => p[0]).join('').toUpperCase(); }
-        else { return name.substring(0, 3).toUpperCase(); }
+        var parts = name.split(' ');
+        if (parts.length >= 2) return parts.map(function(p) { return p[0]; }).join('').toUpperCase();
+        return name.substring(0, 3).toUpperCase();
     }
 });
