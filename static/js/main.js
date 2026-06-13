@@ -257,4 +257,15 @@ document.addEventListener('DOMContentLoaded', function() {
         if (parts.length >= 2) return parts.map(function(p) { return p[0]; }).join('').toUpperCase();
         return name.substring(0, 3).toUpperCase();
     }
+
+    // FAQ Accordion
+    document.querySelectorAll('.faq-question').forEach(function(q) {
+        q.addEventListener('click', function() {
+            var item = q.closest('.faq-item');
+            var open = item.classList.contains('open');
+            document.querySelectorAll('.faq-item.open').forEach(function(o) { if (o !== item) o.classList.remove('open'); });
+            item.classList.toggle('open');
+            q.setAttribute('aria-expanded', !open);
+        });
+    });
 });
