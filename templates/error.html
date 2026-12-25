@@ -1,0 +1,11 @@
+{% extends 'layout.html' %}
+{% block title %}Error {{ status }} | Sports Predict{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <p class="eyebrow">Error {{ status }}</p>
+    <h1>Something did not work</h1>
+    <p class="lede">{{ message }}</p>
+</div>
+<p><a href="{{ url_for('web.home') }}">Back to the start page</a></p>
+{% endblock %}

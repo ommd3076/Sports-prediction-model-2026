@@ -1,149 +1,151 @@
 {% extends 'layout.html' %}
-{% from 'macros/sport_icons.html' import radar_loader, prob_arc, trophy_icon %}
+{% from 'macros/format.html' import data_sentence %}
+
+{% from 'macros/forms.html' import team_select, number_field %}
+{% block title %}Predictor | Sports Predict{% endblock %}
 
 {% block content %}
-<section class="predictor-section">
-    <div class="section-header reveal"><h2 class="section-title">Match Predictor</h2></div>
+<div class="page-head">
+    <h1>Predictor</h1>
+    <p class="lede">Choose a sport, enter the match and read the estimate. Each estimate is what the model gives for the data it was trained on, and it is stored in the log below.</p>
+</div>
 
-    <div class="tabs-container">
-        <button class="tab-btn {% if selected_sport == 'ipl' %}active{% endif %}" data-sport="ipl"><i class="fa-solid fa-baseball-bat-ball"></i> IPL</button>
-        <button class="tab-btn {% if selected_sport == 'football' %}active{% endif %}" data-sport="football"><i class="fa-solid fa-futbol"></i> Football</button>
-        <button class="tab-btn {% if selected_sport == 'nba' %}active{% endif %}" data-sport="nba"><i class="fa-solid fa-basketball"></i> NBA</button>
+<div class="predictor" data-predictor data-selected-sport="{{ selected_sport }}">
+    <div class="tabs" role="tablist" aria-label="Sport" data-tablist>
+        {% for key in ['ipl', 'football', 'nba'] %}
+        <button type="button" role="tab" class="tab" id="tab-{{ key }}" data-sport="{{ key }}"
+                aria-controls="panel-{{ key }}"
+                aria-selected="{{ 'true' if selected_sport == key else 'false' }}"
+                tabindex="{{ '0' if selected_sport == key else '-1' }}">{{ sports[key].name }}</button>
+        {% endfor %}
     </div>
 
-    <div class="predictor-grid">
-        <div class="predictor-card card-form">
-            <form id="prediction-form">
-                <input type="hidden" name="sport" id="sport-input" value="{{ selected_sport }}">
-                <div class="sport-form-fields {% if selected_sport != 'ipl' %}hidden{% endif %}" id="fields-ipl">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Team 1</label>
-                            <select id="ipl-team1" class="form-control team-select"><option value="" disabled selected>Choose Team 1</option>{% for team in ipl_teams %}<option value="{{ team }}">{{ team }}</option>{% endfor %}</select>
-                        </div>
-                        <div class="form-group">
-                            <label>Team 2</label>
-                            <select id="ipl-team2" class="form-control team-select"><option value="" disabled selected>Choose Team 2</option>{% for team in ipl_teams %}<option value="{{ team }}">{{ team }}</option>{% endfor %}</select>
-                        </div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Toss Winner</label>
-                            <select id="ipl-toss" class="form-control"><option value="" disabled selected>Choose Toss Winner</option></select>
-                        </div>
-                        <div class="form-group">
-                            <label>Toss Decision</label>
-                            <select id="ipl-toss-decision" class="form-control"><option value="field" selected>Field First</option><option value="bat">Bat First</option></select>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Venue</label>
-                        <select id="ipl-venue" class="form-control">{% for venue in venues %}<option value="{{ venue }}">{{ venue }}</option>{% endfor %}</select>
-                    </div>
+    <div class="predictor-layout">
+        <div class="form-column">
+            <div class="message" id="form-message" role="alert" hidden></div>
+
+            {% for key in ['ipl', 'football', 'nba'] %}
+            {% set s = sports[key] %}
+            <div role="tabpanel" id="panel-{{ key }}" aria-labelledby="tab-{{ key }}"
+                 data-sport-panel="{{ key }}" tabindex="0" {% if selected_sport != key %}hidden{% endif %}>
+                <p class="panel-meta">{{ s.mode_text }} {{ data_sentence(s.data_source) }} Data source: {{ s.data_source }}.{% if s.model_version %} Model version: {{ s.model_version }}.{% endif %}</p>
+
+                {% if not s.available %}
+                <div class="notice">
+                    <p class="notice-label">No model</p>
+                    <p>The {{ s.name }} model is not available on this server, so no estimate can be made. A model has to be trained on the server first.</p>
                 </div>
-                <div class="sport-form-fields {% if selected_sport != 'football' %}hidden{% endif %}" id="fields-football">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Home Team</label>
-                            <select id="fb-home" class="form-control team-select"><option value="" disabled selected>Choose Home</option>{% for team in football_teams %}<option value="{{ team }}">{{ team }}</option>{% endfor %}</select>
-                        </div>
-                        <div class="form-group">
-                            <label>Away Team</label>
-                            <select id="fb-away" class="form-control team-select"><option value="" disabled selected>Choose Away</option>{% for team in football_teams %}<option value="{{ team }}">{{ team }}</option>{% endfor %}</select>
-                        </div>
+                {% else %}
+                <form data-sport="{{ key }}" novalidate>
+                    {% if key == 'ipl' %}
+                    <div class="field-row">
+                        {{ team_select('ipl-team1', 'team1', 'Team 1', s.teams, 'Choose team 1') }}
+                        {{ team_select('ipl-team2', 'team2', 'Team 2', s.teams, 'Choose team 2') }}
                     </div>
-                    <div class="stats-helper-box hidden" id="fb-stats-loading-box"><i class="fa-solid fa-spinner fa-spin"></i> Loading stats...</div>
-                    <div class="slider-group">
-                        <div class="slider-header"><label>Home Possession (%)</label><span class="slider-value" id="fb-possession-val">50%</span></div>
-                        <input type="range" id="fb-possession" min="20" max="80" value="50" class="form-slider">
-                    </div>
-                    <div class="slider-group">
-                        <div class="slider-header"><label>Home Shots on Target</label><span class="slider-value" id="fb-shots-val">5</span></div>
-                        <input type="range" id="fb-shots" min="0" max="20" value="5" class="form-slider">
-                    </div>
-                </div>
-                <div class="sport-form-fields {% if selected_sport != 'nba' %}hidden{% endif %}" id="fields-nba">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Home Team</label>
-                            <select id="nba-home" class="form-control team-select"><option value="" disabled selected>Choose Home</option>{% for team in nba_teams %}<option value="{{ team }}">{{ team }}</option>{% endfor %}</select>
+                    <p class="team-hint" hidden></p>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="ipl-toss-winner">Toss winner</label>
+                            <select id="ipl-toss-winner" name="toss_winner" class="control" required>
+                                <option value="">Choose both teams first</option>
+                            </select>
                         </div>
-                        <div class="form-group">
-                            <label>Away Team</label>
-                            <select id="nba-away" class="form-control team-select"><option value="" disabled selected>Choose Away</option>{% for team in nba_teams %}<option value="{{ team }}">{{ team }}</option>{% endfor %}</select>
+                        <div class="field">
+                            <label for="ipl-toss-decision">Toss decision</label>
+                            <select id="ipl-toss-decision" name="toss_decision" class="control" required>
+                                <option value="field" selected>Field first</option>
+                                <option value="bat">Bat first</option>
+                            </select>
                         </div>
                     </div>
-                    <div class="stats-helper-box hidden" id="nba-stats-loading-box"><i class="fa-solid fa-spinner fa-spin"></i> Loading stats...</div>
-                    <div class="slider-group">
-                        <div class="slider-header"><label>Home Rebounds</label><span class="slider-value" id="nba-rebounds-val">44</span></div>
-                        <input type="range" id="nba-rebounds" min="20" max="70" value="44" class="form-slider">
+                    <div class="field">
+                        <label for="ipl-venue">Venue</label>
+                        <select id="ipl-venue" name="venue" class="control" required>
+                            {% for venue in s.venues %}
+                            <option value="{{ venue }}">{{ venue }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
-                    <div class="slider-group">
-                        <div class="slider-header"><label>Home Assists</label><span class="slider-value" id="nba-assists-val">25</span></div>
-                        <input type="range" id="nba-assists" min="10" max="50" value="25" class="form-slider">
+                    {% else %}
+                    <div class="field-row">
+                        {{ team_select(key ~ '-home', 'home_team', 'Home team', s.teams, 'Choose the home team') }}
+                        {{ team_select(key ~ '-away', 'away_team', 'Away team', s.teams, 'Choose the away team') }}
                     </div>
-                    <div class="slider-group">
-                        <div class="slider-header"><label>Home Shooting %</label><span class="slider-value" id="nba-shooting-val">46.5%</span></div>
-                        <input type="range" id="nba-shooting" min="30" max="70" step="0.5" value="46.5" class="form-slider">
+                    <p class="team-hint" hidden></p>
+                    <div class="field-row">
+                        {% for field in s.numeric_fields %}
+                        {{ number_field(key, field) }}
+                        {% endfor %}
                     </div>
-                </div>
-                <button type="submit" class="btn btn-primary btn-block" id="predict-submit-btn" disabled>
-                    <span>Run Prediction</span> <i class="fa-solid fa-chart-line"></i>
-                </button>
-            </form>
-        </div>
-        <div class="predictor-card card-placeholder" id="prediction-placeholder">
-            <div class="placeholder-content">
-                <div class="placeholder-icon"><i class="fa-solid fa-chart-line"></i></div>
-                <h3>Ready to Predict</h3>
-                <p>Select teams and parameters, then click "Run Prediction".</p>
+                    {% endif %}
+                    <p class="stats-note" aria-live="polite"></p>
+                    <button type="submit" class="button" data-submit>Estimate the result</button>
+                </form>
+                {% endif %}
             </div>
+            {% endfor %}
         </div>
-        <div class="predictor-card card-result hidden" id="prediction-result-card">
-            <div class="result-loading hidden" id="result-spinner">
-                {{ radar_loader(80) }}
-                <h3>Analyzing Match Data</h3>
-                <p>Processing through ML pipeline.</p>
+
+        <section class="result-column" aria-labelledby="result-heading">
+            <h2 id="result-heading">Result</h2>
+            <p class="visually-hidden" id="result-status" aria-live="polite"></p>
+            <div class="result-empty" id="result-empty">
+                <p>The estimate appears here: the predicted winner, the probability of each outcome, the expected scores, the model behind them and how it compares with the baseline.</p>
             </div>
-            <div id="result-content">
-                <div class="result-header">
-                    <span class="result-badge"><span class="live-dot"></span> PREDICTION COMPLETE</span>
-                </div>
-                <div class="winner-display-box" id="winner-box">
-                    <div class="winner-trophy">{{ trophy_icon(44) }}</div>
-                    <div class="winner-label">PREDICTED WINNER</div>
-                    <div class="winner-team-name" id="result-winner-team">—</div>
-                    <div class="probability-container">
-                        <div class="probability-circle" id="prob-circle-radial">
-                            {{ prob_arc("prob-ring-indicator", 120) }}
-                            <div class="probability-text">
-                                <span class="probability-number" id="result-win-prob">0%</span>
-                                <span class="probability-sub">Win Chance</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="score-display-box">
-                    <h4 class="box-title" id="score-val-label">Expected Score</h4>
-                    <div class="expected-score-graphic">
-                        <div class="score-team team-left"><span class="score-team-name" id="score-team1-name">—</span><span class="score-value" id="score-team1-val">0</span></div>
-                        <div class="score-separator">—</div>
-                        <div class="score-team team-right"><span class="score-value" id="score-team2-val">0</span><span class="score-team-name" id="score-team2-name">—</span></div>
-                    </div>
-                    <p class="score-desc-text" id="result-score-text"></p>
-                </div>
-                <div class="model-info-box">
-                    <div class="info-row"><span class="info-label">Model</span><span class="info-val" id="result-model-name">—</span></div>
-                    <div class="info-row"><span class="info-label">Accuracy</span><span class="info-val text-primary" id="result-model-acc">—</span></div>
-                </div>
-                <div class="history-box">
-                    <h4 class="box-title">Recent H2H</h4>
-                    <div class="table-container">
-                        <table class="history-table"><thead><tr><th>Match</th><th>Result</th><th>Score</th></tr></thead><tbody id="result-history-rows"></tbody></table>
-                    </div>
-                </div>
-            </div>
-        </div>
+            <div id="result-body" hidden></div>
+        </section>
     </div>
-</section>
+
+    <section class="section log" aria-labelledby="log-heading">
+        <h2 id="log-heading" tabindex="-1">Prediction log</h2>
+        <p class="lede">Every estimate is stored. When the real result is known, record it here. The scores decide the outcome: the higher score wins, and only football can end level.</p>
+        <p class="log-status" id="log-status" role="status"></p>
+        <div class="table-scroll" role="region" aria-labelledby="log-heading" tabindex="0">
+            <table class="data-table log-table">
+                <caption class="visually-hidden">Stored predictions, newest first</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Stored</th>
+                        <th scope="col">Sport</th>
+                        <th scope="col">Match</th>
+                        <th scope="col">Predicted winner</th>
+                        <th scope="col" class="num">Chance</th>
+                        <th scope="col">Model</th>
+                        <th scope="col">Recorded result</th>
+                    </tr>
+                </thead>
+                <tbody id="log-rows"></tbody>
+            </table>
+        </div>
+        <p class="log-empty" id="log-empty" hidden>No predictions have been stored yet.</p>
+        <p><button type="button" class="button button-quiet" id="log-more" hidden>Load older predictions</button></p>
+    </section>
+</div>
+
+<dialog id="outcome-dialog" aria-labelledby="outcome-title" aria-describedby="outcome-match">
+    <form id="outcome-form" novalidate>
+        <h2 id="outcome-title">Record the result</h2>
+        <p id="outcome-match"></p>
+        <div class="score-inputs">
+            <div class="field">
+                <label for="outcome-score1" id="outcome-label1">Team 1 score</label>
+                <input class="control" type="number" id="outcome-score1" name="team1_score" min="0" max="999" step="1" inputmode="numeric" required>
+            </div>
+            <div class="field">
+                <label for="outcome-score2" id="outcome-label2">Team 2 score</label>
+                <input class="control" type="number" id="outcome-score2" name="team2_score" min="0" max="999" step="1" inputmode="numeric" required>
+            </div>
+        </div>
+        <p class="outcome-preview" id="outcome-preview" aria-live="polite"></p>
+        <div class="message message-error" id="outcome-message" role="alert" hidden></div>
+        <div class="dialog-actions">
+            <button type="button" class="button button-quiet" id="outcome-cancel">Cancel</button>
+            <button type="submit" class="button" id="outcome-save">Save the result</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/predictor.js') }}"></script>
 {% endblock %}
