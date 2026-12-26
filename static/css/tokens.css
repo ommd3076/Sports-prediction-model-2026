@@ -1,37 +1,53 @@
-/* Design tokens: light paper, near-black ink, one accent colour.
-   Contrast: ink on paper about 15:1, muted text on paper about 7:1,
-   accent on paper about 7:1, white on accent about 7.8:1, error on paper about 7:1. */
-
 :root {
-    --paper: #F7F4EC;
-    --paper-raised: #FFFDF8;
-    --ink: #1B1B1B;
-    --ink-soft: #3F3D38;
-    --muted: #55524B;
-    --rule: #CFC8B8;
-    --control-border: #8A8478;
-    --accent: #1D5C4A;
-    --accent-hover: #164536;
-    --accent-ink: #FFFFFF;
-    --track: #E4DFD2;
-    --error: #9B2A1E;
-    --disabled-bg: #DCD7CA;
-    --disabled-ink: #55524B;
+    --primary:       #00FF9F;
+    --primary-light: #4CFFBD;
+    --primary-dark:  #00CC7A;
+    --primary-glow:  rgba(0, 255, 159, 0.4);
 
-    --font-serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, "Times New Roman", serif;
-    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --bg:            #0A0A0A;
+    --bg-surface:    #111111;
+    --bg-elevated:   #1A1A1A;
+    --bg-card:       #1F1F1F;
+    --bg-input:      #161616;
 
-    --step-0: 1rem;
-    --step-1: 1.125rem;
-    --step-2: 1.5rem;
-    --step-3: clamp(2rem, 1.6rem + 2vw, 2.75rem);
-    --step-big: clamp(2.5rem, 2rem + 3vw, 3.75rem);
+    --text:          #F0F0F0;
+    --text-secondary: #B0B0B0;
+    --text-muted:    #666666;
+    --text-disabled: #4D4D4D;
+    --text-inverse:  #0A0A0A;
 
-    --space-s: 0.5rem;
-    --space-m: 1rem;
-    --space-l: 2rem;
-    --space-xl: 3.5rem;
+    --success:       #00FF9F;
+    --warning:       #FFB800;
+    --error:         #FF4C4C;
+    --info:          #4C9AFF;
+    --live:          #FF2D55;
 
-    --wrap: 1120px;
-    --gutter: 1.25rem;
+    --border:        #252525;
+    --border-light:  #333333;
+
+    --font-display:  'Orbitron', 'Inter', sans-serif;
+    --font-body:     'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono:     'JetBrains Mono', 'Fira Code', monospace;
+
+    --radius-sm:     4px;
+    --radius-md:     8px;
+    --radius-lg:     12px;
+    --radius-xl:     16px;
+    --radius-pill:   9999px;
+
+    --shadow-card:   0 4px 20px rgba(0, 0, 0, 0.4);
+    --shadow-elevated: 0 8px 30px rgba(0, 0, 0, 0.5);
+    --shadow-glow:   0 0 20px rgba(0, 255, 159, 0.4);
+    --shadow-neon:   0 0 0 1px rgba(0, 255, 159, 0.15), 0 4px 20px rgba(0, 0, 0, 0.4);
+    --shadow-neon-hover: 0 0 0 1px rgba(0, 255, 159, 0.4), 0 0 30px rgba(0, 255, 159, 0.15), 0 8px 30px rgba(0, 0, 0, 0.5);
+
+    --header-h:      64px;
+    --max-width:     1280px;
+    --gutter:        24px;
+
+    --ease:          cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1);
+    --motion-fast:   0.2s;
+    --motion:        0.3s;
+    --motion-slow:   0.5s;
 }

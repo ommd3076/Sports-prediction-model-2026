@@ -1,0 +1,79 @@
+{
+  "designSystem": {
+    "name": "SPORTSPREDICT",
+    "version": "2.0.0",
+    "theme": "dark",
+    "codename": "CyberSports"
+  },
+  "brand": {
+    "name": "SPORTS PREDICT",
+    "tagline": "ML-powered sports outcome prediction",
+    "primaryColor": "#00FF9F"
+  },
+  "colorPalette": {
+    "primary": "#00FF9F",
+    "bg": "#0A0A0A",
+    "surface": "#111111",
+    "elevated": "#1A1A1A",
+    "card": "#1F1F1F",
+    "text": "#F0F0F0",
+    "textSecondary": "#B0B0B0",
+    "muted": "#666666",
+    "live": "#FF2D55"
+  },
+  "typography": {
+    "display": "Orbitron",
+    "body": "Inter",
+    "mono": "JetBrains Mono"
+  },
+  "components": [
+    "header",
+    "hero",
+    "sportCards",
+    "predictorTabs",
+    "teamSelector",
+    "predictionResult",
+    "probabilityGauge",
+    "scoreboard",
+    "metricsGrid",
+    "faqAccordion",
+    "footer"
+  ],
+  "animations": {
+    "scrollReveal": "IntersectionObserver",
+    "resultReveal": "anime.js timeline",
+    "countUp": "anime.js",
+    "arcFill": "anime.js stroke-dashoffset"
+  },
+  "3dAssets": {
+    "renderer": "Three.js r128",
+    "style": "Cyber-neon wireframe",
+    "fallback": "CSS gradient orbs"
+  },
+  "aiPrediction": {
+    "models": [
+      "RandomForestClassifier",
+      "RandomForestRegressor"
+    ],
+    "sports": [
+      "IPL",
+      "Football",
+      "NBA"
+    ],
+    "probabilityGauge": "SVG arc with neon fill"
+  },
+  "layout": {
+    "maxWidth": "1280px",
+    "gutter": "24px",
+    "headerHeight": "64px"
+  },
+  "implementationNotes": {
+    "stack": [
+      "Flask",
+      "anime.js 3.2.2",
+      "Three.js r128 (optional)",
+      "Orbitron + Inter + JetBrains Mono"
+    ],
+    "refactorSteps": 10
+  }
+}

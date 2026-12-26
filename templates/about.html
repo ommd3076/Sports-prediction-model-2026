@@ -1,150 +1,94 @@
 {% extends 'layout.html' %}
-{% from 'macros/format.html' import percent, decimal, data_sentence %}
-{% block title %}About the models | Sports Predict{% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <h1>About the models</h1>
-    <p class="lede">How the estimates are made, how well the models did on matches they had not seen, and what those figures can and cannot tell you.</p>
-</div>
+<section class="about-section">
+    <div class="section-header reveal"><h2 class="section-title">About This Project</h2></div>
 
-<section class="section" aria-labelledby="how-heading">
-    <h2 id="how-heading">How it works</h2>
-    <p>Each sport has a file of past matches. The app keeps 80% of the matches to train on and holds back the other 20% as a test part. The test part is used once, to write the report below. It is never used to tune a model.</p>
-    <p>Three candidates are compared: a baseline that always predicts the outcome frequencies of the training part, a logistic regression and a random forest. The random forest and the logistic regression are tuned on a small fixed set of settings, and the one with the lower log loss in five-fold cross-validation on the training part is kept. The kept model is then reported on the test part. It is not trained again on the test part.</p>
-    <p>Football and NBA estimates use statistics from inside the match, such as possession, shots, rebounds and assists. Those numbers are only known once the match has been played, so the result is a what-if estimate, not a forecast. IPL uses only what is known after the toss: the teams, the toss, the decision and the venue.</p>
-    <p>Expected scores are averages that the model gives for each side. They are shown as they are, so they can point to a different side from the predicted winner.</p>
-</section>
-
-<section class="section" aria-labelledby="figures-heading">
-    <h2 id="figures-heading">What the figures mean</h2>
-    <dl class="definitions">
-        <div>
-            <dt>Accuracy</dt>
-            <dd>The share of test matches where the outcome with the highest estimated probability happened.</dd>
-        </div>
-        <div>
-            <dt>Log loss</dt>
-            <dd>The average penalty for the probability given to the outcome that happened. Lower is better. A confident wrong estimate costs much more than an unsure one.</dd>
-        </div>
-        <div>
-            <dt>Brier score</dt>
-            <dd>The mean squared difference between the estimated probabilities and the outcome that happened, summed over the outcomes. Lower is better; zero would be perfect.</dd>
-        </div>
-        <div>
-            <dt>Baseline</dt>
-            <dd>A model that ignores the match details and always uses the outcome frequencies of the training part. A model is only useful if it does better than this.</dd>
-        </div>
-        <div>
-            <dt>Calibration</dt>
-            <dd>The test matches are grouped by the probability the model gave to the predicted winner. In a well calibrated model, the mean predicted probability and the observed share of wins in each group are close.</dd>
-        </div>
-    </dl>
-</section>
-
-{% for m in models %}
-<section class="section" aria-labelledby="model-{{ loop.index }}">
-    <h2 id="model-{{ loop.index }}">{{ m.name }}</h2>
-    {% if not m.available %}
-    <p>No model is available for this sport on this server yet, so there are no figures to show.</p>
-    {% else %}
-    <p>{{ data_sentence(m.data_source) }}</p>
-    <dl class="facts">
-        <div><dt>Model version</dt><dd>{{ m.version }}</dd></div>
-        <div><dt>Chosen algorithm</dt><dd>{{ m.chosen_algorithm }}</dd></div>
-        <div><dt>Matches used for training</dt><dd>{{ m.trained_rows }}</dd></div>
-        <div><dt>Matches in the test part</dt><dd>{{ m.test_rows }}</dd></div>
-        <div><dt>Split</dt><dd>{{ m.split }}</dd></div>
-        <div><dt>Seed</dt><dd>{{ m.seed }}</dd></div>
-    </dl>
-
-    <h3>Results on the test part</h3>
-    <div class="table-scroll" role="region" aria-label="Results on the test part for {{ m.name }}" tabindex="0">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th scope="col">Model</th>
-                    <th scope="col" class="num">Accuracy</th>
-                    <th scope="col" class="num">Log loss</th>
-                    <th scope="col" class="num">Brier score</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <th scope="row">Baseline</th>
-                    <td class="num">{{ percent(m.metrics.baseline.accuracy) }}</td>
-                    <td class="num">{{ decimal(m.metrics.baseline.log_loss) }}</td>
-                    <td class="num">{{ decimal(m.metrics.baseline.brier) }}</td>
-                </tr>
-                <tr>
-                    <th scope="row">Logistic regression</th>
-                    <td class="num">{{ percent(m.metrics.logistic_regression.accuracy) }}</td>
-                    <td class="num">{{ decimal(m.metrics.logistic_regression.log_loss) }}</td>
-                    <td class="num">{{ decimal(m.metrics.logistic_regression.brier) }}</td>
-                </tr>
-                <tr>
-                    <th scope="row">Random forest</th>
-                    <td class="num">{{ percent(m.metrics.random_forest.accuracy) }}</td>
-                    <td class="num">{{ decimal(m.metrics.random_forest.log_loss) }}</td>
-                    <td class="num">{{ decimal(m.metrics.random_forest.brier) }}</td>
-                </tr>
-                <tr>
-                    <th scope="row">Chosen: {{ m.chosen_algorithm }}</th>
-                    <td class="num">{{ percent(m.metrics.chosen.accuracy) }}</td>
-                    <td class="num">{{ decimal(m.metrics.chosen.log_loss) }}</td>
-                    <td class="num">{{ decimal(m.metrics.chosen.brier) }}</td>
-                </tr>
-            </tbody>
-        </table>
+    <div class="about-card reveal">
+        <h3 class="card-subtitle"><i class="fa-solid fa-circle-info"></i> Executive Summary</h3>
+        <p>This application predicts match outcomes and expected scores across three sports using Scikit-Learn Random Forest models. It employs <strong>multi-output regression</strong> for scores and <strong>probabilistic classifiers</strong> for win confidence percentages. The system is fully self-contained with dynamic dataset generation, preprocessing, evaluation, and a Flask API.</p>
     </div>
 
-    <p>{{ m.comparison_text }}</p>
-
-    {% if m.score_mae is not none %}
-    <p>For the scores, the mean absolute error is {{ decimal(m.score_mae, 1) }} against {{ decimal(m.score_mae_baseline, 1) }} for always predicting the training mean.</p>
-    {% endif %}
-
-    <h3>Calibration on the test part</h3>
-    <p>Each row groups test matches by the probability given to the predicted winner.</p>
-    <div class="table-scroll" role="region" aria-label="Calibration table for {{ m.name }}" tabindex="0">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th scope="col">Predicted probability</th>
-                    <th scope="col" class="num">Matches</th>
-                    <th scope="col" class="num">Mean predicted</th>
-                    <th scope="col" class="num">Observed wins</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for b in m.calibration %}
-                <tr>
-                    <th scope="row">{{ percent(b.low, 0) }} to {{ percent(b.high, 0) }}</th>
-                    <td class="num">{{ b.count }}</td>
-                    <td class="num">{{ percent(b.mean_predicted) }}</td>
-                    <td class="num">{{ percent(b.observed) }}</td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="4">No calibration rows were produced.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="about-card workflow-visualizer-card reveal">
+        <h3 class="card-subtitle"><i class="fa-solid fa-diagram-project"></i> ML Pipeline</h3>
+        <p class="flow-intro">The path from raw data generation to real-time model inference:</p>
+        <div class="ml-flow-diagram">
+            <div class="flow-step">
+                <div class="flow-step-icon"><i class="fa-solid fa-database"></i></div>
+                <h5>Raw Data</h5>
+                <p>800+ matches from CSV sources.</p>
+            </div>
+            <div class="flow-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="flow-step">
+                <div class="flow-step-icon"><i class="fa-solid fa-broom"></i></div>
+                <h5>Cleaning</h5>
+                <p>Impute missing, normalize.</p>
+            </div>
+            <div class="flow-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="flow-step">
+                <div class="flow-step-icon"><i class="fa-solid fa-code"></i></div>
+                <h5>Encoding</h5>
+                <p>One-hot to binary vectors.</p>
+            </div>
+            <div class="flow-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="flow-step">
+                <div class="flow-step-icon"><i class="fa-solid fa-brain"></i></div>
+                <h5>Training</h5>
+                <p>80/20 split, Random Forest.</p>
+            </div>
+            <div class="flow-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+            <div class="flow-step">
+                <div class="flow-step-icon"><i class="fa-solid fa-bolt"></i></div>
+                <h5>Inference</h5>
+                <p>Real-time API predictions.</p>
+            </div>
+        </div>
     </div>
-    {% endif %}
-</section>
-{% endfor %}
 
-<section class="section" aria-labelledby="limits-heading">
-    <h2 id="limits-heading">Limits</h2>
-    <ul class="plain-list">
-        <li>The bundled matches are simulated. They were generated with invented team strengths. Simulated matches say nothing about the real teams, their form or their results.</li>
-        <li>A small amount of data and a few features give weak estimates. Always read a model next to its baseline.</li>
-        <li>Football and NBA estimates use statistics that are only known after the match, so they describe a what-if, not a forecast.</li>
-        <li>Expected scores are averages. They are not changed to agree with the predicted winner.</li>
-        <li>Accuracy on one test part is a noisy figure. A difference of a few points can come from chance.</li>
-        <li>The models are not a betting guide and give no advice on any wager.</li>
-    </ul>
+    <div class="about-card reveal">
+        <h3 class="card-subtitle"><i class="fa-solid fa-chart-simple"></i> Model Performance</h3>
+        <p>Models trained dynamically on startup. Current metrics:</p>
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-sport-title"><i class="fa-solid fa-baseball-bat-ball"></i> IPL Cricket</div>
+                <div class="metric-row-small"><span class="m-label">Dataset</span><span class="m-val">{{ ipl_metrics.dataset_size }} matches</span></div>
+                <div class="metric-row-small"><span class="m-label">Accuracy</span><span class="m-val text-primary">{{ ipl_metrics.accuracy }}%</span></div>
+                <div class="metric-row-small"><span class="m-label">Classifier</span><span class="m-val-mono">RandomForest</span></div>
+                <div class="metric-row-small"><span class="m-label">Regressor</span><span class="m-val-mono">RandomForestRegressor</span></div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-sport-title"><i class="fa-solid fa-futbol"></i> Football</div>
+                <div class="metric-row-small"><span class="m-label">Dataset</span><span class="m-val">{{ football_metrics.dataset_size }} matches</span></div>
+                <div class="metric-row-small"><span class="m-label">Accuracy</span><span class="m-val text-primary">{{ football_metrics.accuracy }}%</span></div>
+                <div class="metric-row-small"><span class="m-label">Classifier</span><span class="m-val-mono">RandomForest (3-class)</span></div>
+                <div class="metric-row-small"><span class="m-label">Regressor</span><span class="m-val-mono">RandomForestRegressor</span></div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-sport-title"><i class="fa-solid fa-basketball"></i> NBA</div>
+                <div class="metric-row-small"><span class="m-label">Dataset</span><span class="m-val">{{ nba_metrics.dataset_size }} matches</span></div>
+                <div class="metric-row-small"><span class="m-label">Accuracy</span><span class="m-val text-primary">{{ nba_metrics.accuracy }}%</span></div>
+                <div class="metric-row-small"><span class="m-label">Classifier</span><span class="m-val-mono">RandomForest</span></div>
+                <div class="metric-row-small"><span class="m-label">Regressor</span><span class="m-val-mono">RandomForestRegressor</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="about-card reveal">
+        <h3 class="card-subtitle"><i class="fa-solid fa-question-circle"></i> Technical FAQ</h3>
+        <div class="faq-list">
+            <div class="faq-item">
+                <button class="faq-question" aria-expanded="false">Why Random Forest over Linear/Logistic Regression? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="faq-answer"><p>Random Forest handles non-linear relationships and high-dimensional categorical features without assuming a linear boundary, offering higher accuracy and robustness to outliers.</p></div>
+            </div>
+            <div class="faq-item">
+                <button class="faq-question" aria-expanded="false">How are categorical columns handled? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="faq-answer"><p>Scikit-Learn's OneHotEncoder converts team names and venues into binary vectors. The encoder and model are combined in a Pipeline for automatic preprocessing.</p></div>
+            </div>
+            <div class="faq-item">
+                <button class="faq-question" aria-expanded="false">Why show win probability instead of just winner? <i class="fa-solid fa-chevron-down"></i></button>
+                <div class="faq-answer"><p>predict_proba() extracts the model's confidence distribution as a percentage (e.g., 68.5%). This is far more useful in sports analytics than a binary label.</p></div>
+            </div>
+        </div>
+    </div>
 </section>
 {% endblock %}

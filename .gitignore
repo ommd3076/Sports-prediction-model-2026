@@ -1,13 +1,7 @@
-.venv/
-instance/
-*.db-wal
-*.db-shm
-.pytest_cache/
 __pycache__/
 *.pyc
 *.pyo
 .env
-.env.*
 *.db
 .vscode/
 .idea/

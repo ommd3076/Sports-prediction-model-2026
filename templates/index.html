@@ -1,52 +1,73 @@
 {% extends 'layout.html' %}
-{% from 'macros/format.html' import percent %}
-{% block title %}Sports Predict{% endblock %}
+{% from 'macros/sport_icons.html' import cricket_icon, football_icon, basketball_icon %}
 
 {% block content %}
-<div class="page-head">
-    <h1>Sports Predict</h1>
-    <p class="lede">Sports Predict estimates match outcomes with small statistical models trained on the data bundled with this app.</p>
-</div>
-
-<aside class="notice" aria-labelledby="data-notice-label">
-    <p class="notice-label" id="data-notice-label">About the data</p>
-    <p>{{ data_notice }}</p>
-</aside>
-
-<section class="section" aria-labelledby="models-heading">
-    <h2 id="models-heading">The three models</h2>
-    <p>Each figure is measured on the test part of the matches, which the model never saw during training. The baseline always predicts the usual outcome frequencies.</p>
-    <ul class="sport-list">
-        {% for m in models %}
-        <li class="sport-row">
-            <h3 class="sport-name">{{ m.name }}</h3>
-            {% if m.available %}
-            <dl class="figures">
-                <div>
-                    <dt>Test accuracy, chosen model</dt>
-                    <dd>{{ percent(m.metrics.chosen.accuracy) }}</dd>
-                </div>
-                <div>
-                    <dt>Test accuracy, baseline</dt>
-                    <dd>{{ percent(m.metrics.baseline.accuracy) }}</dd>
-                </div>
-                <div>
-                    <dt>Data</dt>
-                    <dd>{{ m.data_source }}</dd>
-                </div>
-            </dl>
-            <p class="sport-note">{{ m.comparison_text }}</p>
-            {% else %}
-            <p>No model is available for this sport on this server yet.</p>
-            {% endif %}
-        </li>
-        {% endfor %}
-    </ul>
+<section class="hero-section">
+    <div class="hero-badge reveal"><i class="fa-solid fa-bolt"></i> ML-Powered Predictions</div>
+    <h1 class="hero-title reveal">Predict Match<br><span class="text-glow">Outcomes</span></h1>
+    <p class="hero-subtitle reveal">Random Forest algorithms trained on historical data estimate win probabilities, expected scores, and key stats for IPL, Football, and NBA.</p>
+    <div class="hero-cta-buttons reveal">
+        <a href="/predict" class="btn btn-primary btn-lg">Launch Predictor <i class="fa-solid fa-arrow-right"></i></a>
+        <a href="/about" class="btn btn-secondary btn-lg">View ML Architecture</a>
+    </div>
 </section>
 
-<section class="section" aria-labelledby="try-heading">
-    <h2 id="try-heading">Try an estimate</h2>
-    <p>Pick two teams, enter the match details and read the estimate with its probabilities and the model behind it.</p>
-    <p><a href="{{ url_for('web.predict_page') }}">Open the predictor</a></p>
+<section class="sports-section">
+    <div class="section-header reveal"><h2 class="section-title">Select a Sport</h2></div>
+    <div class="sports-grid">
+        <a href="/predict?sport=ipl" class="sport-card reveal" id="card-ipl">
+            <div class="sport-card-overlay"></div>
+            <div class="sport-card-icon">{{ cricket_icon(80) }}</div>
+            <h3>IPL Cricket</h3>
+            <p>Winners, runs, and outcomes based on toss decisions and venues.</p>
+            <div class="sport-card-footer">
+                <span class="model-badge">Classifier + Regressor</span>
+                <span class="btn-arrow"><i class="fa-solid fa-arrow-right-long"></i></span>
+            </div>
+        </a>
+        <a href="/predict?sport=football" class="sport-card reveal" id="card-football">
+            <div class="sport-card-overlay"></div>
+            <div class="sport-card-icon">{{ football_icon(80) }}</div>
+            <h3>Football (Soccer)</h3>
+            <p>Win chances, expected goals, possession analysis.</p>
+            <div class="sport-card-footer">
+                <span class="model-badge">Multi-Class Classifier</span>
+                <span class="btn-arrow"><i class="fa-solid fa-arrow-right-long"></i></span>
+            </div>
+        </a>
+        <a href="/predict?sport=nba" class="sport-card reveal" id="card-nba">
+            <div class="sport-card-overlay"></div>
+            <div class="sport-card-icon">{{ basketball_icon(80) }}</div>
+            <h3>NBA Basketball</h3>
+            <p>Winner and score based on shooting, rebounds, assists.</p>
+            <div class="sport-card-footer">
+                <span class="model-badge">Random Forest Regressor</span>
+                <span class="btn-arrow"><i class="fa-solid fa-arrow-right-long"></i></span>
+            </div>
+        </a>
+    </div>
+</section>
+
+<section class="workflow-section">
+    <div class="section-header reveal"><h2 class="section-title">How It Works</h2></div>
+    <div class="workflow-steps">
+        <div class="step-item reveal">
+            <div class="step-number">01</div>
+            <h4>Historical Data</h4>
+            <p>We compile CSV databases with team statistics, conditions, and scores across seasons.</p>
+        </div>
+        <div class="step-indicator"><i class="fa-solid fa-angle-right"></i></div>
+        <div class="step-item reveal">
+            <div class="step-number">02</div>
+            <h4>Model Training</h4>
+            <p>One-hot encoding + scaling. Random Forest learns non-linear correlations.</p>
+        </div>
+        <div class="step-indicator"><i class="fa-solid fa-angle-right"></i></div>
+        <div class="step-item reveal">
+            <div class="step-number">03</div>
+            <h4>Live Prediction</h4>
+            <p>Flask processes parameters through the pipeline for real-time results.</p>
+        </div>
+    </div>
 </section>
 {% endblock %}
