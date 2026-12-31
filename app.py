@@ -1,3 +1,4 @@
+import math
 import os
 import pandas as pd
 from flask import Flask, render_template, jsonify, request
@@ -55,6 +56,36 @@ def about():
 
 
 # ==========================================
+# VALIDATION & INFERENCE HELPERS
+# ==========================================
+
+def _parse_bounded_number(raw, default, cast, min_val, max_val, field_name):
+    """Parse a numeric request field, rejecting booleans, non-finite values, and out-of-range inputs."""
+    if raw is None or raw == '':
+        return default
+    if isinstance(raw, bool):
+        raise ValueError(f"Invalid {field_name}: must be a number")
+    try:
+        value = cast(raw)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"Invalid {field_name}: must be a number") from exc
+    if not math.isfinite(float(value)):
+        raise ValueError(f"Invalid {field_name}: must be finite")
+    if value < min_val or value > max_val:
+        raise ValueError(f"Invalid {field_name}: must be between {min_val} and {max_val}")
+    return value
+
+
+def _positive_class_prob(clf, input_df):
+    """Return predicted probability for class 1 using clf.classes_ ordering."""
+    classes = list(clf.classes_)
+    probs = clf.predict_proba(input_df)[0]
+    if 1 in classes:
+        return float(probs[classes.index(1)])
+    return 0.0
+
+
+# ==========================================
 # API ENDPOINTS FOR DYNAMIC INTERACTION
 # ==========================================
 
@@ -70,6 +101,8 @@ def api_team_stats():
         
     try:
         if sport == 'football':
+            if t1 not in FOOTBALL_TEAMS or t2 not in FOOTBALL_TEAMS:
+                return jsonify({'error': 'Invalid football team'}), 400
             df = pd.read_csv(FOOTBALL_FILE)
             
             # Find stats for home team overall
@@ -89,6 +122,8 @@ def api_team_stats():
             })
             
         elif sport == 'nba':
+            if t1 not in NBA_TEAMS or t2 not in NBA_TEAMS:
+                return jsonify({'error': 'Invalid NBA team'}), 400
             df = pd.read_csv(NBA_FILE)
             
             # Filter matches for the home team
@@ -110,6 +145,8 @@ def api_team_stats():
             })
             
         elif sport == 'ipl':
+            if t1 not in IPL_TEAMS or t2 not in IPL_TEAMS:
+                return jsonify({'error': 'Invalid IPL team'}), 400
             # For IPL, let's suggest venue based on Team 1's home ground
             suggested_venue = IPL_HOME_VENUES.get(t1, IPL_VENUES[0])
             return jsonify({
@@ -118,15 +155,16 @@ def api_team_stats():
             
         return jsonify({'error': 'Invalid sport'}), 400
         
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    except Exception:
+        app.logger.exception('Failed to load team stats')
+        return jsonify({'error': 'Failed to load team statistics'}), 500
 
 
 @app.route('/api/predict', methods=['POST'])
 def api_predict():
     """Performs ML inference and returns prediction result card data."""
-    data = request.json
-    if not data or 'sport' not in data:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or 'sport' not in data:
         return jsonify({'error': 'Invalid input data'}), 400
         
     sport = data['sport']
@@ -140,8 +178,16 @@ def api_predict():
             toss_decision = data.get('toss_decision', 'field')
             venue = data.get('venue')
             
+            if not t1 or not t2 or t1 not in IPL_TEAMS or t2 not in IPL_TEAMS:
+                return jsonify({'error': 'Invalid IPL team selection'}), 400
             if t1 == t2:
                 return jsonify({'error': 'Teams must be different'}), 400
+            if toss_winner not in (t1, t2):
+                return jsonify({'error': 'Toss winner must be one of the selected teams'}), 400
+            if toss_decision not in ('bat', 'field'):
+                return jsonify({'error': 'Invalid toss decision'}), 400
+            if not venue or venue not in IPL_VENUES:
+                return jsonify({'error': 'Invalid venue selection'}), 400
                 
             # Run inference
             clf = models_db['ipl']['classifier']
@@ -156,7 +202,7 @@ def api_predict():
             }])
             
             # Predict win probability (for Team 1)
-            prob_team1 = clf.predict_proba(input_df)[0][1] # Probability of 1 (Team 1 wins)
+            prob_team1 = _positive_class_prob(clf, input_df)
             prob_team2 = 1.0 - prob_team1
             
             if prob_team1 >= prob_team2:
@@ -204,11 +250,12 @@ def api_predict():
         elif sport == 'football':
             ht = data.get('home_team')
             at = data.get('away_team')
-            possession = int(data.get('possession', 50))
-            shots = int(data.get('shots_on_target', 5))
-            
+            if not ht or not at or ht not in FOOTBALL_TEAMS or at not in FOOTBALL_TEAMS:
+                return jsonify({'error': 'Invalid football team selection'}), 400
             if ht == at:
                 return jsonify({'error': 'Teams must be different'}), 400
+            possession = _parse_bounded_number(data.get('possession'), 50, int, 0, 100, 'possession')
+            shots = _parse_bounded_number(data.get('shots_on_target'), 5, int, 0, 50, 'shots_on_target')
                 
             clf = models_db['football']['classifier']
             reg = models_db['football']['regressor']
@@ -280,12 +327,15 @@ def api_predict():
         elif sport == 'nba':
             ht = data.get('home_team')
             at = data.get('away_team')
-            rebounds = int(data.get('rebounds', 44))
-            assists = int(data.get('assists', 25))
-            shooting_percentage = float(data.get('shooting_percentage', 46.0))
-            
+            if not ht or not at or ht not in NBA_TEAMS or at not in NBA_TEAMS:
+                return jsonify({'error': 'Invalid NBA team selection'}), 400
             if ht == at:
                 return jsonify({'error': 'Teams must be different'}), 400
+            rebounds = _parse_bounded_number(data.get('rebounds'), 44, int, 0, 100, 'rebounds')
+            assists = _parse_bounded_number(data.get('assists'), 25, int, 0, 100, 'assists')
+            shooting_percentage = _parse_bounded_number(
+                data.get('shooting_percentage'), 46.0, float, 0.0, 100.0, 'shooting_percentage'
+            )
                 
             clf = models_db['nba']['classifier']
             reg = models_db['nba']['regressor']
@@ -299,7 +349,7 @@ def api_predict():
             }])
             
             # Predict win probability (for Home team)
-            prob_home = clf.predict_proba(input_df)[0][1] # Probability of 1 (Home wins)
+            prob_home = _positive_class_prob(clf, input_df)
             prob_away = 1.0 - prob_home
             
             if prob_home >= prob_away:
@@ -350,10 +400,15 @@ def api_predict():
             
         return jsonify({'error': 'Invalid sport'}), 400
         
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    except Exception:
+        app.logger.exception('Prediction failed')
+        return jsonify({'error': 'Prediction failed due to an internal error'}), 500
 
 
 if __name__ == '__main__':
-    # Running Flask app on local dev server
-    app.run(debug=True, host='0.0.0.0', port=5080)
+    # Running Flask app on local dev server; debug must be explicitly enabled.
+    debug_mode = os.environ.get('FLASK_DEBUG', '').lower() in ('1', 'true', 'yes')
+    host = os.environ.get('FLASK_HOST', '127.0.0.1')
+    app.run(debug=debug_mode, host=host, port=5080)
