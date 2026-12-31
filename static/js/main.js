@@ -120,12 +120,12 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(function(r) { return r.json(); })
             .then(function(d) {
                 box.classList.add('hidden');
-                if (sport === 'football' && d.possession) {
+                if (sport === 'football' && typeof d.possession === 'number') {
                     document.getElementById('fb-possession').value = d.possession;
                     document.getElementById('fb-possession-val').textContent = d.possession + '%';
                     document.getElementById('fb-shots').value = Math.round(d.shots_on_target);
                     document.getElementById('fb-shots-val').textContent = Math.round(d.shots_on_target);
-                } else if (sport === 'nba' && d.rebounds) {
+                } else if (sport === 'nba' && typeof d.rebounds === 'number') {
                     document.getElementById('nba-rebounds').value = d.rebounds;
                     document.getElementById('nba-rebounds-val').textContent = d.rebounds;
                     document.getElementById('nba-assists').value = d.assists;
@@ -227,7 +227,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         var td1 = document.createElement('td'); td1.textContent = h.team1 + ' vs ' + h.team2;
                         var td2 = document.createElement('td');
                         if (h.winner === 'Draw') { td2.textContent = 'Draw'; }
-                        else { td2.innerHTML = '<span class="hist-winner">' + h.winner + ' won</span>'; }
+                        else {
+                            var winnerSpan = document.createElement('span');
+                            winnerSpan.className = 'hist-winner';
+                            winnerSpan.textContent = h.winner + ' won';
+                            td2.appendChild(winnerSpan);
+                        }
                         var td3 = document.createElement('td'); td3.textContent = h.score || (h.team1_runs + '-' + h.team2_runs);
                         tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
                         histRows.appendChild(tr);
